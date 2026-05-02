@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Despesas da Casa</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+  <style>
+    body { background-color: #f8f9fa; }
+    .card { transition: transform 0.2s; }
+    .card:hover { transform: translateY(-3px); }
+    #btnSalvar:disabled { cursor: not-allowed; }
+
+    /* Badge de status no card */
+    .badge-status-pago     { background: #198754; color: #fff; }
+    .badge-status-vencida  { background: #dc3545; color: #fff; }
+    .badge-status-avencer  { background: #ffc107; color: #000; }
+  </style>
+</head>
+
+<body>
+
+  <!-- FORMULÁRIO DE CADASTRO -->
+  <div class="container border mt-3 p-4 bg-white rounded shadow-sm col-12">
+    <h1 class="mb-4">💰 Despesas da Casa</h1>
+
+    <form id="formDespesas">
+      <div class="form-group">
+
+        <div class="mb-3">
+          <label for="nome_dispesa">Nome da despesa</label>
+          <input type="text" class="form-control" id="nome_dispesa" placeholder="Ex: Aluguel, Energia...">
+        </div>
+
+        <div class="mb-3">
+          <label for="valorparcela">Valor da parcela (R$)</label>
+          <input type="number" step="0.01" min="0" class="form-control" id="valorparcela" placeholder="Ex: 150.00">
+        </div>
+
+        <div class="mb-3">
+          <label for="parcelas">Quantidade de parcelas</label>
+          <input type="number" min="1" class="form-control" id="parcelas" placeholder="Ex: 12" value="1">
+        </div>
+
+        <div class="mb-3">
+          <label for="datavencimento">Data do primeiro vencimento</label>
+          <input type="date" class="form-control" id="datavencimento">
+        </div>
+
+        <div class="mb-3">
+          <label for="statuspendencia">Status inicial</label>
+          <select class="form-control" id="statuspendencia">
+            <option value="">Pendente</option>
+            <option value="Sim">Pago</option>
+          </select>
+        </div>
+
+      </div><!-- /form-group -->
+
+      <div id="alertaFormulario"></div>
+
+      <button type="submit" id="btnSalvar" class="btn btn-primary mb-2">
+        💾 Salvar Despesa
+      </button>
+    </form>
+  </div>
+
+  <!-- BARRA DE FILTROS -->
+  <div class="container mt-4 border p-3 bg-white rounded shadow-sm col-12">
+    <h5>🔍 Filtrar Despesas</h5>
+    <div class="row g-2">
+      <div class="col-md-3">
+        <label>Mês</label>
+        <select id="filtroMes" class="form-control">
+          <option value="1">Janeiro</option>
+          <option value="2">Fevereiro</option>
+          <option value="3">Março</option>
+          <option value="4">Abril</option>
+          <option value="5">Maio</option>
+          <option value="6">Junho</option>
+          <option value="7">Julho</option>
+          <option value="8">Agosto</option>
+          <option value="9">Setembro</option>
+          <option value="10">Outubro</option>
+          <option value="11">Novembro</option>
+          <option value="12">Dezembro</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label>Ano</label>
+        <input type="number" id="filtroAno" class="form-control" min="2000">
+      </div>
+      <div class="col-md-3">
+        <label>Status</label>
+        <select id="filtroStatus" class="form-control">
+          <option value="Todos">Todos</option>
+          <option value="Pendente">Pendente</option>
+          <option value="Sim">Pago</option>
+          
+        </select>
+      </div>
+      <div class="col-md-3 d-flex align-items-end">
+        <button class="btn btn-secondary w-100" onclick="carregarPendencias()">🔎 Pesquisar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESUMO FINANCEIRO -->
+  <div class="container mt-4" id="resumoFinanceiro" style="display:none;">
+    <div class="container mx-auto row g-3 ">
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100" style="background:#e8f5e9;">
+          <div class="card-body text-center py-4">
+            <div style="font-size:2rem;">✅</div>
+            <div class="text-muted small mt-1">Total Pago</div>
+            <div class="fw-bold fs-4 text-success mt-1" id="totalPago">R$ 0,00</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100" style="background:#fff8e1;">
+          <div class="card-body text-center py-4">
+            <div style="font-size:2rem;">⏳</div>
+            <div class="text-muted small mt-1">Total a Pagar</div>
+            <div class="fw-bold fs-4 text-warning mt-1" id="totalAPagar">R$ 0,00</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100" style="background:#e3f2fd;">
+          <div class="card-body text-center py-4">
+            <div style="font-size:2rem;">📊</div>
+            <div class="text-muted small mt-1">Total Geral</div>
+            <div class="fw-bold fs-4 text-primary mt-1" id="totalGeral">R$ 0,00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LISTA DE DESPESAS -->
+  <div class="container mt-4 mb-5 ">
+    <h3 id="tituloLista">💸 Despesas</h3>
+    <div id="listaPendencias" class="row"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+    crossorigin="anonymous"></script>
+
+  <script>
+
+    // ==============================================
+    // INICIALIZAÇÃO
+    // ==============================================
+    window.onload = function () {
+      const hoje = new Date();
+      document.getElementById("filtroMes").value = hoje.getMonth() + 1;
+      document.getElementById("filtroAno").value = hoje.getFullYear();
+      carregarPendencias();
+    };
+
+    // ==============================================
+    // SUBMIT DO FORMULÁRIO
+    // ==============================================
+    document.getElementById("formDespesas").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const alerta = document.getElementById("alertaFormulario");
+      const btn    = document.getElementById("btnSalvar");
+
+      const nome     = document.getElementById("nome_dispesa").value.trim();
+      const valor    = parseFloat(document.getElementById("valorparcela").value);
+      const parcelas = parseInt(document.getElementById("parcelas").value);
+      const data     = document.getElementById("datavencimento").value;
+      const status   = document.getElementById("statuspendencia").value;
+
+      if (!nome || !valor || !parcelas || !data) {
+        alerta.innerHTML = `<div class="alert alert-warning">⚠️ Preencha todos os campos antes de salvar.</div>`;
+        return;
+      }
+
+      var dados = {
+        nome_divida:              nome,
+        valor_parcela:            valor,
+        qtd_parcelas:             parcelas,
+        data_primeiro_vencimento: data,
+        statuspendencia:          status
+      };
+
+      btn.disabled    = true;
+      btn.textContent = "Salvando...";
+      alerta.innerHTML = "";
+
+      google.script.run
+        .withSuccessHandler(function () {
+          alerta.innerHTML = `<div class="alert alert-success">✅ Despesa salva com sucesso!</div>`;
+          document.getElementById("formDespesas").reset();
+          document.getElementById("parcelas").value = "1";
+          btn.disabled    = false;
+          btn.textContent = "💾 Salvar Despesa";
+          carregarPendencias();
+        })
+        .withFailureHandler(function (erro) {
+          alerta.innerHTML = `<div class="alert alert-danger">❌ Erro ao salvar: ${erro.message}</div>`;
+          btn.disabled    = false;
+          btn.textContent = "💾 Salvar Despesa";
+        })
+        .salvarDadosNaPlanilha(dados);
+    });
+
+    // ==============================================
+    // CARREGAR LISTA COM FILTROS
+    // ==============================================
+    function carregarPendencias() {
+      const container = document.getElementById("listaPendencias");
+
+      const mes    = parseInt(document.getElementById("filtroMes").value);
+      const ano    = parseInt(document.getElementById("filtroAno").value);
+      const status = document.getElementById("filtroStatus").value;
+
+      container.innerHTML = `
+        <div class="col-12 text-center py-4">
+          <div class="spinner-border text-secondary" role="status"></div>
+          <p class="mt-2 text-muted">Buscando despesas...</p>
+        </div>`;
+
+      google.script.run
+        .withSuccessHandler(function (lista) {
+          container.innerHTML = "";
+
+          if (!lista || lista.length === 0) {
+            container.innerHTML = `<div class="col-12"><div class="alert alert-info">Nenhuma despesa encontrada para este filtro.</div></div>`;
+            document.getElementById("resumoFinanceiro").style.display = "none";
+            document.getElementById("tituloLista").textContent = "💸 Despesas";
+            return;
+          }
+
+          // ── Totais ──────────────────────────────────────
+          let totalPago   = 0;
+          let totalAPagar = 0;
+
+          lista.forEach(function (item) {
+            const val = parseFloat(item.valor) || 0;
+            if (item.status === "Pago") {
+              totalPago += val;
+            } else {
+              totalAPagar += val; // "Vencida" e "A Vencer" entram aqui
+            }
+          });
+
+          const totalGeral = totalPago + totalAPagar;
+          const fmt = v => "R$ " + v.toFixed(2).replace(".", ",");
+
+          document.getElementById("totalPago").textContent   = fmt(totalPago);
+          document.getElementById("totalAPagar").textContent = fmt(totalAPagar);
+          document.getElementById("totalGeral").textContent  = fmt(totalGeral);
+          document.getElementById("resumoFinanceiro").style.display = "block";
+          document.getElementById("tituloLista").textContent = `💸 Despesas — ${lista.length} item(ns)`;
+
+          // ── Cards ────────────────────────────────────────
+          lista.forEach(function (item) {
+            const isPago    = item.status === "Pago";
+            const isVencida = item.status === "Vencida";
+
+            // Borda do card
+            const corBorda = isPago ? "success" : isVencida ? "danger" : "warning";
+
+            // Badge de status dentro do card
+            const badgeClass = isPago    ? "badge-status-pago"
+                             : isVencida ? "badge-status-vencida"
+                             :             "badge-status-avencer";
+
+            const badgeLabel = isPago    ? "✅ Pago"
+                             : isVencida ? "🔴 Vencida"
+                             :             "🟡 A Vencer";
+
+            // Botão de ação
+            const btnAcao = isPago
+              ? `<span class="badge badge-status-pago d-block p-2 fs-6 rounded">✅ PAGO</span>`
+              : `<button class="btn btn-success w-100" onclick="marcarComoPago('${item.id}')">✔ Marcar como pago</button>`;
+
+            const card = `
+              <div class="col-12">
+                <div class="card mb-3 shadow-sm border-${corBorda}">
+                  <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                      <h5 class="card-title mb-0">${item.nome || 'Sem nome'}</h5>
+                      <button
+                        class="btn btn-outline-danger btn-sm"
+                        onclick="excluirParcela('${item.id}', '${item.nome}', '${item.parcela}')"
+                        title="Excluir parcela">🗑️</button>
+                    </div>
+                    <span class="badge ${badgeClass} mb-2 px-3 py-1 rounded-pill">${badgeLabel}</span>
+                    <p class="mb-1 mt-2">💰 <b>R$ ${parseFloat(item.valor).toFixed(2).replace(".", ",")}</b></p>
+                    <p class="mb-1">🗒️ Parcela: ${item.parcela}</p>
+                    <p class="mb-3">📅 Vencimento: ${item.vencimento}</p>
+                    ${btnAcao}
+                  </div>
+                </div>
+              </div>`;
+
+            container.innerHTML += card;
+          });
+        })
+        .withFailureHandler(function (erro) {
+          
+          container.innerHTML = `<div class="col-12"><div class="alert alert-danger">❌ Erro no servidor: ${erro.message}</div></div>`;
+          console.error("Erro no Google Script:", erro);
+        })
+        .buscarDespesas(mes, ano, status);
+    }
+
+    // ==============================================
+    // EXCLUIR PARCELA
+    // ==============================================
+    function excluirParcela(id, nome, parcela) {
+      if (!confirm(`Tem certeza que deseja excluir a parcela ${parcela} de "${nome}"?\n\nEssa ação não pode ser desfeita.`)) return;
+
+      google.script.run
+        .withSuccessHandler(function () { carregarPendencias(); })
+        .withFailureHandler(function (erro) { alert("Erro ao excluir: " + erro.message); })
+        .excluirParcela(id);
+    }
+
+    // ==============================================
+    // MARCAR COMO PAGO
+    // ==============================================
+    function marcarComoPago(id) {
+      if (!confirm("Deseja marcar esta conta como paga?")) return;
+
+      google.script.run
+        .withSuccessHandler(function () { carregarPendencias(); })
+        .withFailureHandler(function (erro) { alert("Erro ao atualizar: " + erro.message); })
+        .marcarComoPago(id);
+    }
+
+  </script>
+</body>
+</html>

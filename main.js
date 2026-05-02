@@ -1,5 +1,5 @@
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('home');
+  return HtmlService.createHtmlOutputFromFile('index');
 }
 
 // Função de apoio para incluir arquivos (navbar, footer)
